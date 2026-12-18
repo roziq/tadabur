@@ -176,11 +176,26 @@
             padding: 12px 14px 28px;
             border-top: 1px solid var(--line);
             display: grid;
-            grid-template-columns: 1fr 1.25fr;
-            gap: 10px;
+            grid-template-columns: 48px 1fr 1.15fr 48px;
+            gap: 8px;
             max-width: 500px;
             width: 100%;
             margin: 0 auto;
+        }
+        .btn.nav-btn {
+            padding: 15px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn.nav-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
         .btn {
             font-family: inherit;
@@ -731,8 +746,14 @@
     </main>
 
     <div class="actions">
+        <button class="btn nav-btn" id="prevAyahBtn" onclick="stepAyah(-1)" aria-label="Ayat sebelumnya" title="Ayat sebelumnya">
+            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
         <button class="btn" onclick="discussInGemini()">Tadabur Gemini</button>
         <button class="btn primary" onclick="fetchRandomAyah()">Ayat lain</button>
+        <button class="btn nav-btn" id="nextAyahBtn" onclick="stepAyah(1)" aria-label="Ayat berikutnya" title="Ayat berikutnya">
+            <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
     </div>
 
     <!-- Panel cari ayat -->
@@ -796,7 +817,7 @@
             <div class="ab-section">
                 <h3>Fitur Aplikasi</h3>
                 <ul class="ab-list">
-                    <li><strong>Ayat acak:</strong> tekan tombol <em>Ayat lain</em> untuk memuat ayat acak (aplikasi otomatis menyimpan ayat terakhir yang dibuka).</li>
+                    <li><strong>Ayat acak &amp; navigasi ayat:</strong> tekan tombol <em>Ayat lain</em> untuk memuat ayat acak, atau gunakan tombol panah kiri/kanan di bar bawah untuk mundur/maju 1 ayat (lintas surah otomatis). Aplikasi otomatis menyimpan ayat terakhir yang dibuka.</li>
                     <li><strong>Tadabur Gemini:</strong> menyalin prompt tadabur ayat (tafsir, asbabun nuzul, mufradat, nahwu/sharaf, dan hikmah) lalu membuka Gemini untuk ditempel.</li>
                     <li><strong>Arti per kata:</strong> ketuk ayat untuk menampilkan arti tepat di bawah tiap kata; ketuk lagi untuk kembali ke tampilan ayat biasa.</li>
                     <li><strong>Kemunculan kata &amp; Kata Gemini:</strong> saat arti per kata terbuka, ketuk salah satu kata untuk mencari kemunculannya di seluruh Al-Qur'an via API Quran.com. Ketuk ayat hasil pencarian untuk membukanya, atau tekan <em>Kata Gemini</em> untuk menyalin prompt akar kata (jidzr), bentuk kata lain, serta nahwu &amp; sharaf lalu membuka Gemini.</li>
@@ -883,6 +904,25 @@
 
         function fetchRandomAyah() {
             return loadAyah(Math.floor(Math.random() * 6236) + 1);
+        }
+
+        function stepAyah(delta) {
+            const d = currentAyahData;
+            if (!d.surahNum || !d.ayahNum) return;
+
+            let s = d.surahNum;
+            let a = d.ayahNum + delta;
+            const totalCurrent = SURAHS[s - 1][1];
+
+            if (a > totalCurrent) {
+                s = s >= 114 ? 1 : s + 1;
+                a = 1;
+            } else if (a < 1) {
+                s = s <= 1 ? 114 : s - 1;
+                a = SURAHS[s - 1][1];
+            }
+
+            return loadAyah(`${s}:${a}`);
         }
 
         // Cari ayat: nomor "surah:ayat" atau kata kunci pada terjemahan Indonesia
@@ -1621,4 +1661,4 @@
         })();
     </script>
 </body>
-</html>
+    </html>
