@@ -1255,21 +1255,27 @@
         }
 
         function copyAndOpen(text, url, toastMsg) {
-            const openAfterCopy = (ok) => {
-                showToast(ok ? toastMsg : "Gagal menyalin otomatis. Coba salin manual.");
-                setTimeout(() => {
-                    window.open(url, "_blank");
-                }, 150);
-            };
-
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(text)
-                    .then(() => openAfterCopy(true))
-                    .catch(() => openAfterCopy(fallbackCopyText(text)));
+            // 1. Coba salin secara sinkron dulu (paling stabil di PWA & menjaga user gesture)
+            if (fallbackCopyText(text)) {
+                showToast(toastMsg);
+                window.open(url, "_blank");
                 return;
             }
 
-            openAfterCopy(fallbackCopyText(text));
+            // 2. Cadangan: Clipboard API modern jika execCommand gagal
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text)
+                    .then(() => {
+                        showToast(toastMsg);
+                        window.open(url, "_blank");
+                    })
+                    .catch(() => {
+                        showToast("Gagal menyalin otomatis. Coba salin manual.");
+                    });
+                return;
+            }
+
+            showToast("Gagal menyalin otomatis. Coba salin manual.");
         }
 
         // Riwayat ayat yang sudah pernah dimuat (tanpa batas 100, dengan pagination)
