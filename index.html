@@ -408,56 +408,6 @@
         .pick-select:focus { border-color: var(--saffron); }
         .btn.pick-go { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; height: 42px; padding: 0 4px; font-size: 14px; line-height: 1; }
 
-        /* Popup pilih AI untuk SATUKATA */
-        .modal-backdrop {
-            position: fixed;
-            inset: 0;
-            z-index: 70;
-            background: var(--overlay);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        .modal-backdrop.show { display: flex; }
-        .modal-box {
-            width: 100%;
-            max-width: 320px;
-            background: var(--ink);
-            border: 1px solid var(--line);
-            border-radius: 16px;
-            padding: 20px 18px 16px;
-            text-align: center;
-        }
-        .modal-title {
-            font-size: 13px;
-            color: var(--muted);
-            margin-bottom: 6px;
-        }
-        .modal-word {
-            font-family: 'Scheherazade New', serif;
-            font-size: 32px;
-            line-height: 1.5;
-            color: var(--saffron);
-        }
-        .modal-meaning {
-            font-size: 13.5px;
-            color: var(--soft);
-            margin-bottom: 16px;
-        }
-        .modal-actions {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-        .modal-cancel {
-            width: 100%;
-            padding: 11px 4px;
-            font-size: 12.5px;
-            color: var(--muted);
-        }
-
         @media (prefers-reduced-motion: reduce) {
             #waStatusCard.swap, .spinner { animation-duration: 0s; }
             .btn, #toast { transition: none; }
@@ -530,20 +480,6 @@
         </div>
         <p class="search-msg" id="searchMsg"></p>
         <div class="search-results" id="searchResults"></div>
-    </div>
-
-    <!-- Popup pilih AI untuk SATUKATA -->
-    <div class="modal-backdrop" id="aiModal" role="dialog" aria-modal="true" aria-label="Pilih AI untuk bedah SATUKATA" onclick="if(event.target===this) closeAiModal()">
-        <div class="modal-box">
-            <p class="modal-title">Bedah SATUKATA dengan:</p>
-            <p class="modal-word" id="aiModalWord"></p>
-            <p class="modal-meaning" id="aiModalMeaning"></p>
-            <div class="modal-actions">
-                <button class="btn primary" onclick="sendSatukata('claude')">Claude</button>
-                <button class="btn" onclick="sendSatukata('gemini')">Gemini</button>
-            </div>
-            <button class="btn modal-cancel" onclick="closeAiModal()">Batal</button>
-        </div>
     </div>
 
     <div id="toast" role="status" aria-live="polite"></div>
@@ -880,6 +816,9 @@
         searchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') { e.preventDefault(); runSearch(); }
         });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && searchPanel.classList.contains('show')) closeSearch();
+        });
 
         // Arti per kata: ketuk ayat untuk menampilkan arti tepat di bawah tiap kata, ketuk lagi untuk kembali
         const wordCache = {};
@@ -912,15 +851,15 @@
                 box.appendChild(id);
                 box.onclick = (ev) => {
                     ev.stopPropagation();
-                    discussSatukata(w.ar, w.id);
+                    discussWord(w.ar, w.id);
                 };
                 box.onkeydown = (ev) => {
-                    if (ev.key === 'Enter') { ev.stopPropagation(); discussSatukata(w.ar, w.id); }
+                    if (ev.key === 'Enter') { ev.stopPropagation(); discussWord(w.ar, w.id); }
                 };
                 el.appendChild(box);
             });
             wordMode = true;
-            showToast("Ketuk salah satu kata untuk bedah SATUKATA.");
+            showToast("Ketuk salah satu kata untuk mencari di Al-Qur'an via Gemini.");
         }
 
         async function toggleWords() {
@@ -973,26 +912,9 @@
             copyAndOpen(prompt, "https://gemini.google.com", "Tempel di Gemini.");
         }
 
-        // SATUKATA: pilih Claude atau Gemini lewat popup
-        let pendingWord = null;
-        const aiModal = document.getElementById('aiModal');
-
-        function discussSatukata(wordAr, wordId) {
-            pendingWord = { ar: wordAr, id: wordId || '' };
-            document.getElementById('aiModalWord').textContent = wordAr;
-            document.getElementById('aiModalMeaning').textContent = wordId ? `"${wordId}"` : '';
-            aiModal.classList.add('show');
-        }
-
-        function closeAiModal() {
-            aiModal.classList.remove('show');
-            pendingWord = null;
-        }
-
-        function sendSatukata(target) {
-            if (!pendingWord) return;
+        // Cari kemunculan kata di dalam Al-Qur'an langsung ke Gemini dengan format tabel
+        function discussWord(wordAr, wordId) {
             const d = currentAyahData;
-            const { ar: wordAr, id: wordId } = pendingWord;
             const prompt = `Cari kata "${wordAr}"${wordId ? ` (arti: "${wordId}")` : ''} yang ada pada ${d.surahName} ayat ${d.ayahNum} di dalam Al-Qur'an.\n\n` +
                 `Tolong:\n` +
                 `1. Sebutkan berapa kali kata ini disebutkan (bedakan bentuk persis dan akar katanya jika ada).\n` +
@@ -1000,20 +922,8 @@
                 `   | No | Surah & Ayat | Teks Arab | Terjemahan |\n\n` +
                 `Jika jumlah pastinya tidak yakin/belum terverifikasi, sampaikan dengan jujur dan jangan menebak.`;
 
-            closeAiModal();
-            if (target === 'gemini') {
-                copyAndOpen(prompt, "https://gemini.google.com/app", "Tempel di Gemini.");
-            } else {
-                copyAndOpen(prompt, "https://claude.ai/new", "Tempel di Claude.");
-            }
+            copyAndOpen(prompt, "https://gemini.google.com", "Tempel di Gemini.");
         }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (aiModal.classList.contains('show')) closeAiModal();
-                else if (searchPanel.classList.contains('show')) closeSearch();
-            }
-        });
 
         function copyAndOpen(text, url, toastMsg) {
             if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1188,4 +1098,4 @@
         renderAyah(currentAyahData);
     </script>
 </body>
-        </html>
+</html>
