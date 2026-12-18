@@ -22,7 +22,6 @@
             document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
         })();
     </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -152,6 +151,7 @@
             color: var(--ivory);
             font-weight: 400;
             padding: 8px 0 22px;
+            cursor: pointer;
         }
 
         .translation {
@@ -176,18 +176,18 @@
             padding: 12px 14px 28px;
             border-top: 1px solid var(--line);
             display: grid;
-            grid-template-columns: 1fr 1.25fr 1fr 1.1fr;
-            gap: 8px;
+            grid-template-columns: 1fr 1.25fr;
+            gap: 10px;
             max-width: 500px;
             width: 100%;
             margin: 0 auto;
         }
         .btn {
             font-family: inherit;
-            font-size: 12.5px;
+            font-size: 13.5px;
             font-weight: 600;
             border-radius: 14px;
-            padding: 15px 4px;
+            padding: 15px 10px;
             cursor: pointer;
             border: 1px solid var(--line);
             background: transparent;
@@ -201,7 +201,6 @@
             border-color: var(--saffron);
             color: var(--on-accent);
             font-size: 14px;
-            padding: 15px 4px;
         }
         .btn.primary:active { filter: brightness(.92); }
         .btn:disabled { opacity: .6; cursor: default; }
@@ -251,7 +250,6 @@
         #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
         /* Arti per kata di bawah tiap kata */
-        .arabic { cursor: pointer; }
         .topbar small { display: block; font-size: 11px; opacity: .75; margin-top: 2px; }
 
         .arabic.interlinear {
@@ -530,7 +528,6 @@
     </div>
 
     <main class="stage">
-        <!-- Kartu ini juga dipakai sebagai gambar share WhatsApp -->
         <section id="waStatusCard">
             <p id="surahArabic" class="surah-ar">سورة البقرة</p>
             <p id="waSurahInfo" class="surah-id">QS. Al-Baqarah: 155</p>
@@ -546,10 +543,8 @@
     </main>
 
     <div class="actions">
-        <button class="btn" onclick="discussInGemini()">Gemini</button>
+        <button class="btn" onclick="discussInGemini()">Tadabur Gemini</button>
         <button class="btn primary" onclick="fetchRandomAyah()">Ayat lain</button>
-        <button class="btn" onclick="saveCardImage(event)">Simpan</button>
-        <button class="btn" onclick="shareToWhatsAppStatus(event)">WhatsApp</button>
     </div>
 
     <!-- Panel cari ayat -->
@@ -899,7 +894,7 @@
             try {
                 const res = await fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/id.indonesian`);
                 const json = await res.json().catch(() => null);
-                if (token !== searchToken) return; // pencarian lebih baru sudah jalan
+                if (token !== searchToken) return;
 
                 if (json && json.code === 200 && json.data && Array.isArray(json.data.matches) && json.data.matches.length) {
                     const total = json.data.count || json.data.matches.length;
@@ -989,7 +984,6 @@
                 if (!words.length) throw new Error('Kosong');
                 wordCache[key] = words;
 
-                // Abaikan hasil jika ayat sudah berganti saat menunggu
                 const now = currentAyahData;
                 if (`${now.surahNum}:${now.ayahNum}` === key) showInterlinear(words);
             } catch (err) {
@@ -1039,8 +1033,9 @@
             const d = currentAyahData;
             const prompt = `Cari kata "${wordAr}"${wordId ? ` (arti: "${wordId}")` : ''} yang ada pada ${d.surahName} ayat ${d.ayahNum} di dalam Al-Qur'an.\n\n` +
                 `Tolong:\n` +
-                `1. Sebutkan berapa kali kata ini disebutkan (bedakan bentuk persis dan akar katanya jika ada).\n` +
-                `2. Tampilkan daftar ayatnya dalam bentuk **tabel yang rapi dan enak dilihat** dengan kolom:\n` +
+                `1. Temukan akar kata (jidzr) dari kata tersebut.\n` +
+                `2. Sebutkan berapa kali kata ini disebutkan (bedakan bentuk persis dan akar katanya jika ada).\n` +
+                `3. Tampilkan daftar ayatnya dalam bentuk **tabel yang rapi dan enak dilihat** dengan kolom:\n` +
                 `   | No | Surah & Ayat | Teks Arab | Terjemahan |\n\n` +
                 `Jika jumlah pastinya tidak yakin/belum terverifikasi, sampaikan dengan jujur dan jangan menebak.`;
             copyAndOpen(prompt, "https://gemini.google.com", "Tempel di Gemini.");
@@ -1140,92 +1135,6 @@
             }
             document.body.removeChild(textArea);
             window.open(url, "_blank");
-        }
-
-        async function saveCardImage(e) {
-            const btn = e.currentTarget;
-            const originalText = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = "Menyimpan...";
-            try {
-                if (document.fonts && document.fonts.ready) { await document.fonts.ready; }
-                const canvas = await html2canvas(document.getElementById('waStatusCard'), {
-                    scale: 3,
-                    useCORS: true,
-                    backgroundColor: getComputedStyle(document.body).backgroundColor
-                });
-                const link = document.createElement('a');
-                link.href = canvas.toDataURL('image/png');
-                link.download = `Tadabur_${currentAyahData.surahName.replace(/\s+/g, '_')}_${currentAyahData.ayahNum}.png`;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                showToast("Gambar disimpan ke unduhan.");
-            } catch (err) {
-                console.error("Gagal menyimpan kartu:", err);
-                showToast("Gagal menyimpan gambar. Coba lagi.");
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = originalText;
-            }
-        }
-
-        async function shareToWhatsAppStatus(e) {
-            const cardElement = document.getElementById('waStatusCard');
-            const btn = e.currentTarget;
-            const originalText = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = "Memproses...";
-
-            const restore = () => { btn.disabled = false; btn.innerHTML = originalText; };
-
-            try {
-                if (document.fonts && document.fonts.ready) { await document.fonts.ready; }
-
-                const canvas = await html2canvas(cardElement, {
-                    scale: 3,
-                    useCORS: true,
-                    backgroundColor: getComputedStyle(document.body).backgroundColor
-                });
-
-                canvas.toBlob(async (blob) => {
-                    const file = new File([blob], `Tadabur_${currentAyahData.surahName.replace(/\s+/g, '_')}_${currentAyahData.ayahNum}.png`, { type: 'image/png' });
-
-                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                        try {
-                            await navigator.share({
-                                files: [file],
-                                title: 'Tadabur Harian',
-                                text: `✨ ${currentAyahData.surahName}: ${currentAyahData.ayahNum}\n\n"${currentAyahData.translation}"\n\n#TadaburQuran`
-                            });
-                            restore();
-                            return;
-                        } catch (shareErr) {
-                            if (shareErr.name === 'AbortError') { restore(); return; }
-                            console.log("Share gagal, pakai cara cadangan", shareErr);
-                        }
-                    }
-
-                    const imageURL = canvas.toDataURL('image/png');
-                    const textWA = encodeURIComponent(`✨ *TADABUR HARIAN* ✨\n📖 *${currentAyahData.surahName}: ${currentAyahData.ayahNum}*\n\n${currentAyahData.arabic}\n\n_"${currentAyahData.translation}"_\n\n#TadaburQuran`);
-
-                    const link = document.createElement('a');
-                    link.href = imageURL;
-                    link.download = `Tadabur_${currentAyahData.ayahNum}.png`;
-                    link.click();
-
-                    setTimeout(() => {
-                        window.open(`https://api.whatsapp.com/send?text=${textWA}`, '_blank');
-                    }, 500);
-
-                    restore();
-                }, 'image/png');
-
-            } catch (err) {
-                console.error("Gagal share kartu:", err);
-                showToast("Gagal membuat gambar. Coba lagi.");
-                restore();
-            }
         }
 
         // Daftarkan service worker (cache offline untuk tampilan dan font)
