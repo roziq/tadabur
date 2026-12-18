@@ -1001,12 +1001,15 @@
                 `Jalankan sesi SATUKATA dengan format:\n` +
                 `1. **Kata hari ini:** Arab, transliterasi, arti awal.\n` +
                 `2. **Peta kemunculan:** bedakan tegas lafaz persis, variasi bentuk, dan akar kata (jidzr). Sebutkan sumber/metode; jika belum terverifikasi, nyatakan keterbatasannya dan jangan menebak.\n` +
-                `3. **Ayat-ayat:** ayat relevan (nama & nomor surah, ayat, Arab, terjemahan, tandai kata), kelompokkan per bentuk.\n` +
-                `4. **Bedah bahasa:** jidzr, kategori gramatikal, wazan, makna dasar kamus, makna kontekstual, nuansa antarkonteks.\n` +
-                `5. **Konteks dan tafsir:** hubungan dengan ayat sekitar dan sumber tafsir (bedakan fakta bahasa, tafsir, dan refleksi).\n` +
-                `6. **Pelajaran hidup:** pesan utama, relevansi, contoh penerapan wajar.\n` +
-                `7. **Renungan:** satu pertanyaan refleksi.\n\n` +
+                `3. **Ayat-ayat:** ayat relevan (nama & nomor surah, ayat, Arab, terjemahan, tandai kata), kelompokkan per bentuk.\n\n` +
                 `Prinsip: utamakan teks Arab terverifikasi, cantumkan sumber, jangan mengarang angka/rujukan.`;
+            closeAiModal();
+            if (target === 'gemini') {
+                copyAndOpen(prompt, "https://gemini.google.com/app", "Tempel di Gemini untuk bedah SATUKATA.");
+            } else {
+                copyAndOpen(prompt, "https://claude.ai/new", "Tempel di Claude untuk bedah SATUKATA.");
+            }
+        }
 
             closeAiModal();
             if (target === 'gemini') {
