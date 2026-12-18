@@ -1278,11 +1278,29 @@
         const hpPager = document.getElementById('hpPager');
         const hpClearBtn = document.getElementById('hpClearBtn');
 
+        function dedupeHistory(list) {
+            const seen = new Set();
+            const result = [];
+            for (const item of list) {
+                if (!item || !item.surahNum || !item.ayahNum) continue;
+                const key = `${item.surahNum}:${item.ayahNum}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                result.push(item);
+            }
+            return result;
+        }
+
         function getHistory() {
             try {
                 const raw = localStorage.getItem(HISTORY_KEY);
                 const list = raw ? JSON.parse(raw) : [];
-                return Array.isArray(list) ? list : [];
+                if (!Array.isArray(list)) return [];
+                const clean = dedupeHistory(list);
+                if (clean.length !== list.length) {
+                    saveHistory(clean);
+                }
+                return clean;
             } catch (e) {
                 return [];
             }
@@ -1307,7 +1325,9 @@
 
         function addToHistory(data) {
             if (!data || !data.surahNum || !data.ayahNum) return;
-            const list = getHistory();
+            const list = getHistory().filter(
+                h => !(h.surahNum === data.surahNum && h.ayahNum === data.ayahNum)
+            );
             const item = {
                 surahNum: data.surahNum,
                 ayahNum: data.ayahNum,
