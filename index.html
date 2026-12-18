@@ -1105,24 +1105,30 @@
             }
         });
 
-        function copyAndOpen(text, url, toastMsg) {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).then(() => {
+        async function copyAndOpen(text, url, toastMsg) {
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
                     showToast("Prompt disalin. " + toastMsg);
-                    window.open(url, "_blank");
-                }).catch(() => fallbackCopyAndOpen(text, url, toastMsg));
-            } else {
-                fallbackCopyAndOpen(text, url, toastMsg);
+                    setTimeout(() => window.open(url, "_blank"), 150);
+                    return;
+                }
+            } catch (err) {
+                // Lanjut ke metode cadangan jika gagal
             }
+            fallbackCopyAndOpen(text, url, toastMsg);
         }
 
         function fallbackCopyAndOpen(text, url, toastMsg) {
             const textArea = document.createElement("textarea");
             textArea.value = text;
+            textArea.setAttribute("readonly", "");
             textArea.style.position = "fixed";
+            textArea.style.top = "-9999px";
+            textArea.style.left = "-9999px";
             document.body.appendChild(textArea);
-            textArea.focus();
             textArea.select();
+            textArea.setSelectionRange(0, textArea.value.length);
             try {
                 document.execCommand('copy');
                 showToast("Prompt disalin. " + toastMsg);
@@ -1130,7 +1136,7 @@
                 showToast("Gagal menyalin otomatis. Salin teks secara manual.");
             }
             document.body.removeChild(textArea);
-            window.open(url, "_blank");
+            setTimeout(() => window.open(url, "_blank"), 150);
         }
 
         // Daftarkan service worker (cache offline untuk tampilan dan font)
