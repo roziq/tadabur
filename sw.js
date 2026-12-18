@@ -1,6 +1,6 @@
 // Service worker Tadabur Qur'ani
 // Naikkan nomor versi saat index.html diubah agar pembaruan sampai ke pengguna.
-const VERSION = 'tadabur-v5.9.3';
+const VERSION = 'tadabur-v5.9.4';
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 
@@ -18,7 +18,6 @@ const SHELL_FILES = [
 const CACHEABLE_HOSTS = [
   'fonts.googleapis.com',
   'fonts.gstatic.com',
-  'cdnjs.cloudflare.com'
 ];
 
 self.addEventListener('install', (event) => {
