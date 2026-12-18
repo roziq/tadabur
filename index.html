@@ -267,6 +267,13 @@
             flex-direction: column;
             align-items: center;
             max-width: 104px;
+            cursor: pointer;
+            border-radius: 10px;
+            padding: 2px 4px;
+            transition: background .15s;
+        }
+        .iw:active, .iw.tapped {
+            background: rgba(201, 162, 39, .18);
         }
         .iw-ar {
             font-family: 'Scheherazade New', serif;
@@ -832,6 +839,8 @@
             words.forEach(w => {
                 const box = document.createElement('span');
                 box.className = 'iw';
+                box.setAttribute('role', 'button');
+                box.setAttribute('tabindex', '0');
                 const ar = document.createElement('span');
                 ar.className = 'iw-ar';
                 ar.textContent = w.ar;
@@ -840,9 +849,17 @@
                 id.textContent = w.id || '-';
                 box.appendChild(ar);
                 box.appendChild(id);
+                box.onclick = (ev) => {
+                    ev.stopPropagation();
+                    discussSatukata(w.ar, w.id);
+                };
+                box.onkeydown = (ev) => {
+                    if (ev.key === 'Enter') { ev.stopPropagation(); discussSatukata(w.ar, w.id); }
+                };
                 el.appendChild(box);
             });
             wordMode = true;
+            showToast("Ketuk salah satu kata untuk bedah SATUKATA.");
         }
 
         async function toggleWords() {
@@ -892,17 +909,38 @@
                 `4. Analisis Nahwu dan Sharaf yang menarik.\n` +
                 `5. Hikmah dan relevansi praktis untuk kehidupan sehari-hari.`;
 
+            copyAndOpen(prompt, "https://gemini.google.com", "Tempel di Gemini.");
+        }
+
+        // SATUKATA: bedah satu kata dari ayat yang sedang dibaca, dibuka di Claude
+        function discussSatukata(wordAr, wordId) {
+            const d = currentAyahData;
+            const prompt = `SATUKATA\n\n` +
+                `Saya sedang membaca ayat berikut dan ingin bertadabur atas salah satu katanya:\n\n` +
+                `*Surah:* ${d.surahName} ayat ${d.ayahNum}\n` +
+                `*Ayat:* ${d.arabic}\n` +
+                `*Artinya:* "${d.translation}"\n\n` +
+                `*Kata yang ingin dibedah:* ${wordAr}${wordId ? ` (arti sekilas: "${wordId}")` : ''}\n\n` +
+                `Tolong jalankan sesi SATUKATA untuk kata ini: tampilkan lafaz/transliterasi/arti awal, ` +
+                `peta kemunculan (lafaz persis, variasi bentuk, dan akar kata dihitung terpisah dengan sumber), ` +
+                `ayat-ayat yang memuat kata ini, bedah bahasa (akar, wazan, makna), konteks dan tafsir, ` +
+                `lalu pelajaran hidup dan satu renungan.`;
+
+            copyAndOpen(prompt, "https://claude.ai/new", "Tempel di Claude untuk bedah SATUKATA.");
+        }
+
+        function copyAndOpen(text, url, toastMsg) {
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(prompt).then(() => {
-                    showToast("Prompt disalin. Tempel di Gemini.");
-                    window.open("https://gemini.google.com", "_blank");
-                }).catch(() => fallbackCopyAndOpen(prompt));
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast("Prompt disalin. " + toastMsg);
+                    window.open(url, "_blank");
+                }).catch(() => fallbackCopyAndOpen(text, url, toastMsg));
             } else {
-                fallbackCopyAndOpen(prompt);
+                fallbackCopyAndOpen(text, url, toastMsg);
             }
         }
 
-        function fallbackCopyAndOpen(text) {
+        function fallbackCopyAndOpen(text, url, toastMsg) {
             const textArea = document.createElement("textarea");
             textArea.value = text;
             textArea.style.position = "fixed";
@@ -911,12 +949,12 @@
             textArea.select();
             try {
                 document.execCommand('copy');
-                showToast("Prompt disalin. Tempel di Gemini.");
+                showToast("Prompt disalin. " + toastMsg);
             } catch (err) {
                 showToast("Gagal menyalin otomatis. Salin teks secara manual.");
             }
             document.body.removeChild(textArea);
-            window.open("https://gemini.google.com", "_blank");
+            window.open(url, "_blank");
         }
 
         async function saveCardImage(e) {

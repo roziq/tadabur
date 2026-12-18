@@ -11,6 +11,9 @@ Isi folder:
 Fitur:
   - Ayat acak dengan tombol "Ayat lain"
   - Ketuk ayat untuk melihat arti per kata
+  - Ketuk salah satu kata (saat arti per kata terbuka) untuk bedah SATUKATA:
+    menyalin prompt siap pakai (lafaz, peta kemunculan, ayat terkait, bedah
+    bahasa, tafsir, pelajaran hidup) lalu membuka claude.ai untuk ditempel
   - Cari ayat (ikon kaca pembesar):
       * kata kunci bahasa Indonesia, mis. sabar
       * nomor surah:ayat, mis. 2:255
@@ -18,8 +21,8 @@ Fitur:
   - Mode terang / gelap dan layar penuh
   - Simpan kartu sebagai gambar, bagikan ke WhatsApp, bahas di Gemini
 
-Catatan: pencarian, ayat acak, dan arti per kata membutuhkan internet.
-Tampilan dan font tetap tersimpan untuk dipakai offline.
+Catatan: pencarian, ayat acak, arti per kata, dan bedah SATUKATA membutuhkan
+internet. Tampilan dan font tetap tersimpan untuk dipakai offline.
 
 Cara pakai:
 1. Unggah SEMUA isi folder ini (bukan zip-nya) ke hosting https,
