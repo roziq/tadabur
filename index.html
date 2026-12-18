@@ -246,7 +246,7 @@
             transition: opacity .2s, transform .2s;
             max-width: 86vw;
             text-align: center;
-            z-index: 60;
+            z-index: 80;
         }
         #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -408,6 +408,95 @@
         .pick-select:focus { border-color: var(--saffron); }
         .btn.pick-go { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; height: 42px; padding: 0 4px; font-size: 14px; line-height: 1; }
 
+        /* Panel hasil pencarian kata Arab */
+        .word-panel {
+            position: fixed;
+            inset: 0;
+            z-index: 65;
+            background: var(--ink);
+            display: none;
+            flex-direction: column;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .word-panel.show { display: flex; }
+        .wp-head {
+            flex-shrink: 0;
+            display: grid;
+            grid-template-columns: 1fr 40px;
+            gap: 8px;
+            align-items: center;
+            padding: 12px 14px 8px;
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+            border-bottom: 1px solid var(--line);
+        }
+        .wp-title {
+            text-align: left;
+        }
+        .wp-ar {
+            font-family: 'Scheherazade New', serif;
+            font-size: 28px;
+            line-height: 1.3;
+            color: var(--saffron);
+        }
+        .wp-sub {
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+        .wp-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 12px 16px;
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .wp-item {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: 0;
+            border-top: 1px solid var(--line);
+            color: var(--ivory);
+            font-family: inherit;
+            padding: 14px 4px;
+            cursor: pointer;
+        }
+        .wp-item:active { background: var(--press); }
+        .wp-ref {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--saffron);
+            margin-bottom: 6px;
+        }
+        .wp-text-ar {
+            font-family: 'Scheherazade New', serif;
+            direction: rtl;
+            text-align: right;
+            font-size: 22px;
+            line-height: 1.9;
+            color: var(--ivory);
+        }
+        .wp-text-ar em {
+            font-style: normal;
+            color: var(--saffron);
+            background: rgba(214, 164, 74, 0.16);
+            border-radius: 4px;
+            padding: 0 3px;
+        }
+        .wp-foot {
+            flex-shrink: 0;
+            padding: 10px 14px 20px;
+            border-top: 1px solid var(--line);
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .wp-foot .btn { width: 100%; }
+
         @media (prefers-reduced-motion: reduce) {
             #waStatusCard.swap, .spinner { animation-duration: 0s; }
             .btn, #toast { transition: none; }
@@ -480,6 +569,23 @@
         </div>
         <p class="search-msg" id="searchMsg"></p>
         <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <!-- Panel kemunculan kata -->
+    <div class="word-panel" id="wordPanel" role="dialog" aria-label="Kemunculan kata di Al-Qur'an">
+        <div class="wp-head">
+            <div class="wp-title">
+                <div class="wp-ar" id="wpAr"></div>
+                <div class="wp-sub" id="wpSub">Mencari kemunculan kata...</div>
+            </div>
+            <button class="icon-btn" onclick="closeWordPanel()" aria-label="Tutup">
+                <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+        </div>
+        <div class="wp-list" id="wpList"></div>
+        <div class="wp-foot">
+            <button class="btn" id="wpGeminiBtn">Tanya &amp; Buat Tabel di Gemini</button>
+        </div>
     </div>
 
     <div id="toast" role="status" aria-live="polite"></div>
@@ -816,9 +922,6 @@
         searchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') { e.preventDefault(); runSearch(); }
         });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && searchPanel.classList.contains('show')) closeSearch();
-        });
 
         // Arti per kata: ketuk ayat untuk menampilkan arti tepat di bawah tiap kata, ketuk lagi untuk kembali
         const wordCache = {};
@@ -859,7 +962,7 @@
                 el.appendChild(box);
             });
             wordMode = true;
-            showToast("Ketuk salah satu kata untuk mencari di Al-Qur'an via Gemini.");
+            showToast("Ketuk salah satu kata untuk melihat kemunculannya di Al-Qur'an.");
         }
 
         async function toggleWords() {
@@ -912,8 +1015,27 @@
             copyAndOpen(prompt, "https://gemini.google.com", "Tempel di Gemini.");
         }
 
-        // Cari kemunculan kata di dalam Al-Qur'an langsung ke Gemini dengan format tabel
-        function discussWord(wordAr, wordId) {
+        // Panel pencarian kata Arab via API Quran.com v4
+        const wordPanel = document.getElementById('wordPanel');
+        const wpAr = document.getElementById('wpAr');
+        const wpSub = document.getElementById('wpSub');
+        const wpList = document.getElementById('wpList');
+        const wpGeminiBtn = document.getElementById('wpGeminiBtn');
+        let wpToken = 0;
+
+        function closeWordPanel() {
+            wordPanel.classList.remove('show');
+        }
+
+        // Bersihkan harakat & simbol waqaf agar pencarian kata di API lebih akurat
+        function stripArabicMarks(text) {
+            return (text || '')
+                .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+                .replace(/ٱ/g, 'ا')
+                .trim();
+        }
+
+        function askGeminiAboutWord(wordAr, wordId) {
             const d = currentAyahData;
             const prompt = `Cari kata "${wordAr}"${wordId ? ` (arti: "${wordId}")` : ''} yang ada pada ${d.surahName} ayat ${d.ayahNum} di dalam Al-Qur'an.\n\n` +
                 `Tolong:\n` +
@@ -921,9 +1043,76 @@
                 `2. Tampilkan daftar ayatnya dalam bentuk **tabel yang rapi dan enak dilihat** dengan kolom:\n` +
                 `   | No | Surah & Ayat | Teks Arab | Terjemahan |\n\n` +
                 `Jika jumlah pastinya tidak yakin/belum terverifikasi, sampaikan dengan jujur dan jangan menebak.`;
-
             copyAndOpen(prompt, "https://gemini.google.com", "Tempel di Gemini.");
         }
+
+        async function discussWord(wordAr, wordId) {
+            const token = ++wpToken;
+            const cleanQuery = stripArabicMarks(wordAr);
+
+            wpAr.textContent = wordAr + (wordId ? ` (${wordId})` : '');
+            wpSub.textContent = "Mencari di seluruh Al-Qur'an...";
+            wpList.textContent = '';
+            wpGeminiBtn.onclick = () => askGeminiAboutWord(wordAr, wordId);
+            wordPanel.classList.add('show');
+
+            try {
+                const url = `https://api.quran.com/api/v4/search?q=${encodeURIComponent(cleanQuery)}&size=30&language=id`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const json = await res.json();
+                if (token !== wpToken) return;
+
+                const total = (json.search && json.search.total_results) || 0;
+                const results = (json.search && json.search.results) || [];
+
+                if (!results.length) {
+                    wpSub.textContent = 'Tidak ditemukan kecocokan persis di API. Coba tombol Gemini di bawah.';
+                    return;
+                }
+
+                wpSub.textContent = total > results.length
+                    ? `Ditemukan di ${total} ayat (menampilkan ${results.length} pertama). Ketuk ayat untuk membuka.`
+                    : `Ditemukan di ${total} ayat. Ketuk ayat untuk membuka.`;
+
+                results.forEach(item => {
+                    const [sNum, aNum] = item.verse_key.split(':').map(Number);
+                    const sName = (SURAHS[sNum - 1] && SURAHS[sNum - 1][0]) || `Surah ${sNum}`;
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'wp-item';
+
+                    const ref = document.createElement('div');
+                    ref.className = 'wp-ref';
+                    ref.textContent = `QS. ${sName}: ${aNum}`;
+
+                    const ar = document.createElement('div');
+                    ar.className = 'wp-text-ar';
+                    ar.innerHTML = item.text || '';
+
+                    btn.appendChild(ref);
+                    btn.appendChild(ar);
+                    btn.onclick = async () => {
+                        const ok = await loadAyah(item.verse_key);
+                        if (ok) closeWordPanel();
+                    };
+                    wpList.appendChild(btn);
+                });
+                wpList.scrollTop = 0;
+            } catch (err) {
+                if (token !== wpToken) return;
+                console.log('Gagal cari kata:', err);
+                wpSub.textContent = 'Gagal memuat dari API. Periksa koneksi atau gunakan tombol Gemini.';
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (wordPanel.classList.contains('show')) closeWordPanel();
+                else if (searchPanel.classList.contains('show')) closeSearch();
+            }
+        });
 
         function copyAndOpen(text, url, toastMsg) {
             if (navigator.clipboard && navigator.clipboard.writeText) {
