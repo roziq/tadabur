@@ -495,6 +495,82 @@
         }
         .wp-foot .btn { width: 100%; }
 
+        /* Panel tentang aplikasi (About) */
+        .about-panel {
+            position: fixed;
+            inset: 0;
+            z-index: 62;
+            background: var(--ink);
+            display: none;
+            flex-direction: column;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .about-panel.show { display: flex; }
+        .ab-head {
+            flex-shrink: 0;
+            display: grid;
+            grid-template-columns: 1fr 40px;
+            gap: 8px;
+            align-items: center;
+            padding: 12px 16px 8px;
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+            border-bottom: 1px solid var(--line);
+        }
+        .ab-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--ivory);
+        }
+        .ab-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 18px 24px;
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+            font-size: 13.5px;
+            line-height: 1.65;
+            color: var(--soft);
+        }
+        .ab-section { margin-bottom: 18px; }
+        .ab-section h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--saffron);
+            margin-bottom: 8px;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+        .ab-list {
+            padding-left: 18px;
+        }
+        .ab-list li {
+            margin-bottom: 6px;
+        }
+        .ab-note {
+            font-size: 12.5px;
+            color: var(--muted);
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+        .ab-foot {
+            flex-shrink: 0;
+            padding: 12px 16px 20px;
+            border-top: 1px solid var(--line);
+            text-align: center;
+            font-size: 12.5px;
+            color: var(--muted);
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .ab-foot strong { color: var(--saffron); font-weight: 600; }
+
         /* Panel riwayat ayat */
         .history-panel {
             position: fixed;
@@ -628,8 +704,8 @@
             <button class="icon-btn" id="historyBtn" onclick="openHistory()" aria-label="Riwayat ayat">
                 <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
             </button>
-            <button class="icon-btn" id="exitBtn" onclick="exitApp()" aria-label="Keluar aplikasi">
-                <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <button class="icon-btn" id="aboutBtn" onclick="openAbout()" aria-label="Tentang aplikasi">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
             </button>
         </div>
     </div>
@@ -706,6 +782,42 @@
         </div>
         <div class="hp-body" id="hpBody"></div>
         <div class="hp-pager" id="hpPager" style="display:none;"></div>
+    </div>
+
+    <!-- Panel tentang aplikasi -->
+    <div class="about-panel" id="aboutPanel" role="dialog" aria-label="Tentang aplikasi">
+        <div class="ab-head">
+            <div class="ab-title">Tentang Tadabur Qur'ani</div>
+            <button class="icon-btn" onclick="closeAbout()" aria-label="Tutup tentang aplikasi">
+                <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+        </div>
+        <div class="ab-body">
+            <div class="ab-section">
+                <h3>Fitur Aplikasi</h3>
+                <ul class="ab-list">
+                    <li><strong>Ayat acak:</strong> tekan tombol <em>Ayat lain</em> untuk memuat ayat acak (aplikasi otomatis menyimpan ayat terakhir yang dibuka).</li>
+                    <li><strong>Tadabur Gemini:</strong> menyalin prompt tadabur ayat (tafsir, asbabun nuzul, mufradat, nahwu/sharaf, dan hikmah) lalu membuka Gemini untuk ditempel.</li>
+                    <li><strong>Arti per kata:</strong> ketuk ayat untuk menampilkan arti tepat di bawah tiap kata; ketuk lagi untuk kembali ke tampilan ayat biasa.</li>
+                    <li><strong>Kemunculan kata &amp; Kata Gemini:</strong> saat arti per kata terbuka, ketuk salah satu kata untuk mencari kemunculannya di seluruh Al-Qur'an via API Quran.com. Ketuk ayat hasil pencarian untuk membukanya, atau tekan <em>Kata Gemini</em> untuk menyalin prompt akar kata (jidzr), bentuk kata lain, serta nahwu &amp; sharaf lalu membuka Gemini.</li>
+                    <li><strong>Cari ayat (ikon kaca pembesar):</strong> cari dengan kata kunci bahasa Indonesia (mis. <em>sabar</em>), nomor surah:ayat (mis. <em>2:255</em>), atau pilih surah dan ayat langsung lalu tekan <em>Buka</em>.</li>
+                    <li><strong>Riwayat ayat (ikon jam):</strong> daftar ayat yang pernah dibuka tanpa duplikat, dilengkapi pagination per 20 ayat, waktu akses, tombol buka ulang, dan tombol <em>Hapus</em>.</li>
+                    <li><strong>Mode terang / gelap:</strong> sesuaikan tampilan agar nyaman dibaca kapan saja.</li>
+                </ul>
+            </div>
+            <div class="ab-section">
+                <h3>Cara Penggunaan</h3>
+                <ol class="ab-list">
+                    <li>Buka aplikasi di Chrome (Android) atau Safari (iPhone).</li>
+                    <li>Pilih menu browser lalu ketuk <strong>"Instal aplikasi"</strong> / <strong>"Tambahkan ke layar utama"</strong> untuk memasang sebagai PWA.</li>
+                    <li>Gunakan tombol <em>Ayat lain</em> atau ikon pencarian untuk memilih ayat, lalu ketuk teks ayat untuk mempelajari arti per kata.</li>
+                </ol>
+                <div class="ab-note">
+                    Catatan: pencarian ayat, ayat acak, arti per kata, dan pencarian kemunculan kata membutuhkan koneksi internet. Tampilan dan font tetap tersimpan untuk dipakai offline.
+                </div>
+            </div>
+        </div>
+        <div class="ab-foot">Credit by <strong>Roziq</strong></div>
     </div>
 
     <div id="toast" role="status" aria-live="polite"></div>
@@ -1227,6 +1339,7 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 if (wordPanel.classList.contains('show')) closeWordPanel();
+                else if (aboutPanel.classList.contains('show')) closeAbout();
                 else if (historyPanel.classList.contains('show')) closeHistory();
                 else if (searchPanel.classList.contains('show')) closeSearch();
             }
@@ -1478,20 +1591,13 @@
             applyTheme(now === 'light' ? 'dark' : 'light', true);
         }
 
-        // Keluar aplikasi
-        function exitApp() {
-            if (document.fullscreenElement || document.webkitFullscreenElement) {
-                const fsExit = document.exitFullscreen || document.webkitExitFullscreen;
-                if (fsExit) fsExit.call(document).catch(() => {});
-            }
-            window.close();
-            setTimeout(() => {
-                if (history.length > 1) {
-                    history.back();
-                } else {
-                    showToast("Silakan tutup tab atau geser keluar aplikasi.");
-                }
-            }, 150);
+        // Panel tentang aplikasi (About)
+        const aboutPanel = document.getElementById('aboutPanel');
+        function openAbout() {
+            aboutPanel.classList.add('show');
+        }
+        function closeAbout() {
+            aboutPanel.classList.remove('show');
         }
 
         (function initControls() {
