@@ -993,21 +993,18 @@
             if (!pendingWord) return;
             const d = currentAyahData;
             const { ar: wordAr, id: wordId } = pendingWord;
-            const prompt = `SATUKATA\n\n` +
-                `*Surah:* ${d.surahName} ayat ${d.ayahNum}\n` +
-                `*Ayat:* ${d.arabic}\n` +
-                `*Terjemahan:* "${d.translation}"\n` +
-                `*Kata:* ${wordAr}${wordId ? ` (arti sekilas: "${wordId}")` : ''}\n\n` +
-                `Jalankan sesi SATUKATA dengan format:\n` +
-                `1. **Kata hari ini:** Arab, transliterasi, arti awal.\n` +
-                `2. **Peta kemunculan:** bedakan tegas lafaz persis, variasi bentuk, dan akar kata (jidzr). Sebutkan sumber/metode; jika belum terverifikasi, nyatakan keterbatasannya dan jangan menebak.\n` +
-                `3. **Ayat-ayat:** ayat relevan (nama & nomor surah, ayat, Arab, terjemahan, tandai kata), kelompokkan per bentuk.\n\n` +
-                `Prinsip: utamakan teks Arab terverifikasi, cantumkan sumber, jangan mengarang angka/rujukan.`;
+            const prompt = `Cari kata "${wordAr}"${wordId ? ` (arti: "${wordId}")` : ''} yang ada pada ${d.surahName} ayat ${d.ayahNum} di dalam Al-Qur'an.\n\n` +
+                `Tolong:\n` +
+                `1. Sebutkan berapa kali kata ini disebutkan (bedakan bentuk persis dan akar katanya jika ada).\n` +
+                `2. Tampilkan daftar ayatnya dalam bentuk **tabel yang rapi dan enak dilihat** dengan kolom:\n` +
+                `   | No | Surah & Ayat | Teks Arab | Terjemahan |\n\n` +
+                `Jika jumlah pastinya tidak yakin/belum terverifikasi, sampaikan dengan jujur dan jangan menebak.`;
+
             closeAiModal();
             if (target === 'gemini') {
-                copyAndOpen(prompt, "https://gemini.google.com/app", "Tempel di Gemini untuk bedah SATUKATA.");
+                copyAndOpen(prompt, "https://gemini.google.com/app", "Tempel di Gemini.");
             } else {
-                copyAndOpen(prompt, "https://claude.ai/new", "Tempel di Claude untuk bedah SATUKATA.");
+                copyAndOpen(prompt, "https://claude.ai/new", "Tempel di Claude.");
             }
         }
 
