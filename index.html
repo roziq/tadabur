@@ -994,15 +994,19 @@
             const d = currentAyahData;
             const { ar: wordAr, id: wordId } = pendingWord;
             const prompt = `SATUKATA\n\n` +
-                `Saya sedang membaca ayat berikut dan ingin bertadabur atas salah satu katanya:\n\n` +
                 `*Surah:* ${d.surahName} ayat ${d.ayahNum}\n` +
                 `*Ayat:* ${d.arabic}\n` +
-                `*Artinya:* "${d.translation}"\n\n` +
-                `*Kata yang ingin dibedah:* ${wordAr}${wordId ? ` (arti sekilas: "${wordId}")` : ''}\n\n` +
-                `Tolong jalankan sesi SATUKATA untuk kata ini: tampilkan lafaz/transliterasi/arti awal, ` +
-                `peta kemunculan (lafaz persis, variasi bentuk, dan akar kata dihitung terpisah dengan sumber), ` +
-                `ayat-ayat yang memuat kata ini, bedah bahasa (akar, wazan, makna), konteks dan tafsir, ` +
-                `lalu pelajaran hidup dan satu renungan.`;
+                `*Terjemahan:* "${d.translation}"\n` +
+                `*Kata:* ${wordAr}${wordId ? ` (arti sekilas: "${wordId}")` : ''}\n\n` +
+                `Jalankan sesi SATUKATA dengan format:\n` +
+                `1. **Kata hari ini:** Arab, transliterasi, arti awal.\n` +
+                `2. **Peta kemunculan:** bedakan tegas lafaz persis, variasi bentuk, dan akar kata (jidzr). Sebutkan sumber/metode; jika belum terverifikasi, nyatakan keterbatasannya dan jangan menebak.\n` +
+                `3. **Ayat-ayat:** ayat relevan (nama & nomor surah, ayat, Arab, terjemahan, tandai kata), kelompokkan per bentuk.\n` +
+                `4. **Bedah bahasa:** jidzr, kategori gramatikal, wazan, makna dasar kamus, makna kontekstual, nuansa antarkonteks.\n` +
+                `5. **Konteks dan tafsir:** hubungan dengan ayat sekitar dan sumber tafsir (bedakan fakta bahasa, tafsir, dan refleksi).\n` +
+                `6. **Pelajaran hidup:** pesan utama, relevansi, contoh penerapan wajar.\n` +
+                `7. **Renungan:** satu pertanyaan refleksi.\n\n` +
+                `Prinsip: utamakan teks Arab terverifikasi, cantumkan sumber, jangan mengarang angka/rujukan.`;
 
             closeAiModal();
             if (target === 'gemini') {
