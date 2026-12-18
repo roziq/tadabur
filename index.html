@@ -579,7 +579,7 @@
         </div>
         <div class="wp-list" id="wpList"></div>
         <div class="wp-foot">
-            <button class="btn" id="wpGeminiBtn">Tanya &amp; Buat Tabel di Gemini</button>
+            <button class="btn" id="wpGeminiBtn">Kata Gemini</button>
         </div>
     </div>
 
@@ -1032,94 +1032,14 @@
             const prompt = `Cari kata "${wordAr}"${wordId ? ` (arti: "${wordId}")` : ''} yang ada pada ${d.surahName} ayat ${d.ayahNum} di dalam Al-Qur'an.\n\n` +
                 `Tolong:\n` +
                 `1. Temukan akar kata (jidzr) dari kata tersebut.\n` +
-                `2. Temukan Bentuk lain.\n` +
-                `3. Nahwu, Shorof Singkat `;
-            copyAndOpen(prompt, "https://gemini.google.com", "Tempel di Gemini.");
+                `2. Temukan bentuk lain dari kata tersebut.\n` +
+                `3. Jelaskan Nahwu dan Shorof secara singkat.`;
+            closeWordPanel();
+            copyAndOpen(prompt, "https://gemini.google.com/app", "Prompt kata disalin. Tempel di Gemini.");
         }
 
-        async function discussWord(wordAr, wordId) {
-            const token = ++wpToken;
-            const cleanQuery = stripArabicMarks(wordAr);
-
-            wpAr.textContent = wordAr + (wordId ? ` (${wordId})` : '');
-            wpSub.textContent = "Mencari di seluruh Al-Qur'an...";
-            wpList.textContent = '';
-            wpGeminiBtn.onclick = () => askGeminiAboutWord(wordAr, wordId);
-            wordPanel.classList.add('show');
-
-            try {
-                const url = `https://api.quran.com/api/v4/search?q=${encodeURIComponent(cleanQuery)}&size=30&language=id`;
-                const res = await fetch(url);
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const json = await res.json();
-                if (token !== wpToken) return;
-
-                const total = (json.search && json.search.total_results) || 0;
-                const results = (json.search && json.search.results) || [];
-
-                if (!results.length) {
-                    wpSub.textContent = 'Tidak ditemukan kecocokan persis di API. Coba tombol Gemini di bawah.';
-                    return;
-                }
-
-                wpSub.textContent = total > results.length
-                    ? `Ditemukan di ${total} ayat (menampilkan ${results.length} pertama). Ketuk ayat untuk membuka.`
-                    : `Ditemukan di ${total} ayat. Ketuk ayat untuk membuka.`;
-
-                results.forEach(item => {
-                    const [sNum, aNum] = item.verse_key.split(':').map(Number);
-                    const sName = (SURAHS[sNum - 1] && SURAHS[sNum - 1][0]) || `Surah ${sNum}`;
-
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'wp-item';
-
-                    const ref = document.createElement('div');
-                    ref.className = 'wp-ref';
-                    ref.textContent = `QS. ${sName}: ${aNum}`;
-
-                    const ar = document.createElement('div');
-                    ar.className = 'wp-text-ar';
-                    ar.innerHTML = item.text || '';
-
-                    btn.appendChild(ref);
-                    btn.appendChild(ar);
-                    btn.onclick = async () => {
-                        const ok = await loadAyah(item.verse_key);
-                        if (ok) closeWordPanel();
-                    };
-                    wpList.appendChild(btn);
-                });
-                wpList.scrollTop = 0;
-            } catch (err) {
-                if (token !== wpToken) return;
-                console.log('Gagal cari kata:', err);
-                wpSub.textContent = 'Gagal memuat dari API. Periksa koneksi atau gunakan tombol Gemini.';
-            }
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (wordPanel.classList.contains('show')) closeWordPanel();
-                else if (searchPanel.classList.contains('show')) closeSearch();
-            }
-        });
-
-        async function copyAndOpen(text, url, toastMsg) {
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(text);
-                    showToast("Prompt disalin. " + toastMsg);
-                    setTimeout(() => window.open(url, "_blank"), 150);
-                    return;
-                }
-            } catch (err) {
-                // Lanjut ke metode cadangan jika gagal
-            }
-            fallbackCopyAndOpen(text, url, toastMsg);
-        }
-
-        function fallbackCopyAndOpen(text, url, toastMsg) {
+        function copyAndOpen(text, url, toastMsg) {
+            // Salin secara sinkron dengan textarea dulu agar clipboard PASTI langsung terisi
             const textArea = document.createElement("textarea");
             textArea.value = text;
             textArea.setAttribute("readonly", "");
@@ -1129,14 +1049,30 @@
             document.body.appendChild(textArea);
             textArea.select();
             textArea.setSelectionRange(0, textArea.value.length);
+
+            let ok = false;
             try {
-                document.execCommand('copy');
-                showToast("Prompt disalin. " + toastMsg);
+                ok = document.execCommand('copy');
             } catch (err) {
-                showToast("Gagal menyalin otomatis. Salin teks secara manual.");
+                ok = false;
             }
             document.body.removeChild(textArea);
-            setTimeout(() => window.open(url, "_blank"), 150);
+
+            if (ok) {
+                showToast(toastMsg);
+                window.open(url, "_blank");
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast(toastMsg);
+                    window.open(url, "_blank");
+                }).catch(() => {
+                    showToast("Gagal menyalin otomatis.");
+                    window.open(url, "_blank");
+                });
+            } else {
+                showToast("Gagal menyalin otomatis.");
+                window.open(url, "_blank");
+            }
         }
 
         // Daftarkan service worker (cache offline untuk tampilan dan font)
