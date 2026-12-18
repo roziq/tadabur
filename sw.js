@@ -1,6 +1,6 @@
 // Service worker Tadabur Qur'ani
 // Naikkan nomor versi saat index.html diubah agar pembaruan sampai ke pengguna.
-const VERSION = 'tadabur-v5.5';
+const VERSION = 'tadabur-v5.6';
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 
