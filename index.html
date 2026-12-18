@@ -529,14 +529,14 @@
 
     <main class="stage">
         <section id="waStatusCard">
-            <p id="surahArabic" class="surah-ar">سورة البقرة</p>
-            <p id="waSurahInfo" class="surah-id">QS. Al-Baqarah: 155</p>
+            <p id="surahArabic" class="surah-ar"></p>
+            <p id="waSurahInfo" class="surah-id"></p>
 
             <div class="rule"></div>
 
-            <p id="waArabicText" class="arabic" role="button" tabindex="0" onclick="toggleWords()" onkeydown="if(event.key==='Enter'){toggleWords()}">وَلَنَبْلُوَنَّكُم بِشَىْءٍۢ مِّنَ ٱلْخَوْفِ وَٱلْجُوعِ وَنَقْصٍۢ مِّنَ ٱلْأَمْوَٰلِ وَٱلْأَنفُسِ وَٱلثَّمَرَٰتِ ۗ وَبَشِّرِ ٱلصَّٰبِرِينَ</p>
+            <p id="waArabicText" class="arabic" role="button" tabindex="0" onclick="toggleWords()" onkeydown="if(event.key==='Enter'){toggleWords()}"></p>
 
-            <p id="waTranslationText" class="translation">"Dan sungguh akan Kami berikan cobaan kepadamu, dengan sedikit ketakutan, kelaparan, kekurangan harta, jiwa dan buah-buahan. Dan berikanlah berita gembira kepada orang-orang yang sabar."</p>
+            <p id="waTranslationText" class="translation"></p>
 
             <p class="tag">#TadaburQuran</p>
         </section>
@@ -586,14 +586,7 @@
     <div id="toast" role="status" aria-live="polite"></div>
 
     <script>
-        let currentAyahData = {
-            surahName: "QS. Al-Baqarah",
-            surahArabic: "سورة البقرة",
-            surahNum: 2,
-            ayahNum: 155,
-            arabic: "وَلَنَبْلُوَنَّكُم بِشَىْءٍۢ مِّنَ ٱلْخَوْفِ وَٱلْجُوعِ وَنَقْصٍۢ مِّنَ ٱلْأَمْوَٰلِ وَٱلْأَنفُسِ وَٱلثَّمَرَٰتِ ۗ وَبَشِّرِ ٱلصَّٰبِرِينَ",
-            translation: "Dan sungguh akan Kami berikan cobaan kepadamu, dengan sedikit ketakutan, kelaparan, kekurangan harta, jiwa dan buah-buahan. Dan berikanlah berita gembira kepada orang-orang yang sabar."
-        };
+        let currentAyahData = {};
 
         function showToast(msg) {
             const t = document.getElementById('toast');
@@ -635,6 +628,9 @@
                     currentAyahData.arabic = arData.text;
                     currentAyahData.translation = idData.text;
                     renderAyah(currentAyahData);
+                    try {
+                        localStorage.setItem('tadabur-last-ayah', JSON.stringify(currentAyahData));
+                    } catch (e) {}
                     return true;
                 }
                 throw new Error("Respons tidak sesuai");
@@ -965,6 +961,7 @@
             if (wordMode) { showPlainArabic(); return; }
 
             const d = currentAyahData;
+            if (!d.surahNum || !d.ayahNum) return;
             const key = `${d.surahNum}:${d.ayahNum}`;
 
             if (wordCache[key]) { showInterlinear(wordCache[key]); return; }
@@ -995,6 +992,7 @@
         }
 
         function discussInGemini() {
+            if (!currentAyahData.arabic) return;
             const prompt = `Assalamu'alaikum Gemini. Saya sedang merenungkan ayat Al-Qur'an berikut:\n\n` +
                 `*Surah:* ${currentAyahData.surahName} ayat ${currentAyahData.ayahNum}\n` +
                 `*Ayat:* ${currentAyahData.arabic}\n` +
@@ -1034,9 +1032,8 @@
             const prompt = `Cari kata "${wordAr}"${wordId ? ` (arti: "${wordId}")` : ''} yang ada pada ${d.surahName} ayat ${d.ayahNum} di dalam Al-Qur'an.\n\n` +
                 `Tolong:\n` +
                 `1. Temukan akar kata (jidzr) dari kata tersebut.\n` +
-                `2. Sebutkan berapa kali kata ini disebutkan (bedakan bentuk persis dan akar katanya jika ada).\n` +
-                `3. Tampilkan bentuk lainnya `
-                '4. Bahas Nahwu, shorof singkat';
+                `2. Temukan Bentuk lain.\n` +
+                `3. Nahwu, Shorof Singkat `;
             copyAndOpen(prompt, "https://gemini.google.com", "Tempel di Gemini.");
         }
 
@@ -1192,7 +1189,20 @@
             }
         })();
 
-        renderAyah(currentAyahData);
+        // Muat ayat terakhir yang dibuka, atau ayat acak jika baru pertama kali
+        (function loadInitialAyah() {
+            let last = null;
+            try {
+                last = JSON.parse(localStorage.getItem('tadabur-last-ayah'));
+            } catch (e) {}
+
+            if (last && last.surahNum && last.ayahNum && last.arabic) {
+                currentAyahData = last;
+                renderAyah(currentAyahData);
+            } else {
+                fetchRandomAyah();
+            }
+        })();
     </script>
 </body>
 </html>
