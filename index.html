@@ -1011,13 +1011,6 @@
             }
         }
 
-            closeAiModal();
-            if (target === 'gemini') {
-                copyAndOpen(prompt, "https://gemini.google.com/app", "Tempel di Gemini untuk bedah SATUKATA.");
-            } else {
-                copyAndOpen(prompt, "https://claude.ai/new", "Tempel di Claude untuk bedah SATUKATA.");
-            }
-
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 if (aiModal.classList.contains('show')) closeAiModal();
