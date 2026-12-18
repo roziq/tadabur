@@ -83,7 +83,7 @@
             letter-spacing: 0.02em;
         }
         .tb-left { display: flex; gap: 8px; }
-        .tb-right { display: flex; justify-content: flex-end; }
+        .tb-right { display: flex; justify-content: flex-end; gap: 8px; }
         .icon-btn {
             width: 40px; height: 40px;
             display: flex; align-items: center; justify-content: center;
@@ -495,6 +495,116 @@
         }
         .wp-foot .btn { width: 100%; }
 
+        /* Panel riwayat ayat */
+        .history-panel {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: var(--ink);
+            display: none;
+            flex-direction: column;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .history-panel.show { display: flex; }
+        .hp-head {
+            flex-shrink: 0;
+            display: grid;
+            grid-template-columns: 1fr auto 40px;
+            gap: 8px;
+            align-items: center;
+            padding: 12px 16px 8px;
+            width: 100%;
+            border-bottom: 1px solid var(--line);
+        }
+        .hp-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--ivory);
+        }
+        .hp-clear {
+            background: transparent;
+            border: 1px solid var(--line);
+            color: var(--muted);
+            font-family: inherit;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .hp-clear:active { background: var(--press); }
+        .hp-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 16px 12px;
+            width: 100%;
+        }
+        .hp-pager {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 10px 16px 18px;
+            border-top: 1px solid var(--line);
+            background: var(--ink);
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .hp-pager .hp-page-btn {
+            background: transparent;
+            border: 1px solid var(--line);
+            color: var(--ivory);
+            font-family: inherit;
+            font-size: 13px;
+            padding: 7px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .hp-pager .hp-page-btn:active { background: var(--press); }
+        .hp-pager .hp-page-btn:disabled { opacity: 0.4; cursor: default; }
+        .hp-empty {
+            text-align: center;
+            color: var(--muted);
+            font-size: 13.5px;
+            padding: 36px 16px;
+        }
+        .hp-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .hp-table th {
+            text-align: left;
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 11.5px;
+            letter-spacing: 0.03em;
+            padding: 10px 6px;
+            border-bottom: 1px solid var(--line);
+        }
+        .hp-table td {
+            padding: 10px 6px;
+            border-bottom: 1px solid var(--line);
+            vertical-align: middle;
+        }
+        .hp-no { width: 34px; color: var(--muted); }
+        .hp-time { width: 120px; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+        .hp-link {
+            background: transparent;
+            border: 0;
+            padding: 0;
+            color: var(--saffron);
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+        .hp-link:active { opacity: 0.7; }
+
         @media (prefers-reduced-motion: reduce) {
             #waStatusCard.swap, .spinner { animation-duration: 0s; }
             .btn, #toast { transition: none; }
@@ -515,6 +625,9 @@
         </div>
         <div>Tadabur Qur'ani<small>Ketuk ayat untuk melihat arti per kata</small></div>
         <div class="tb-right">
+            <button class="icon-btn" id="historyBtn" onclick="openHistory()" aria-label="Riwayat ayat">
+                <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+            </button>
             <button class="icon-btn" id="fsBtn" onclick="toggleFullscreen()" aria-label="Layar penuh">
                 <svg class="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
                 <svg class="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
@@ -583,6 +696,19 @@
         </div>
     </div>
 
+    <!-- Panel riwayat ayat -->
+    <div class="history-panel" id="historyPanel" role="dialog" aria-label="Riwayat ayat">
+        <div class="hp-head">
+            <div class="hp-title">Riwayat Ayat</div>
+            <button type="button" class="hp-clear" id="hpClearBtn" onclick="clearHistory()">Hapus</button>
+            <button class="icon-btn" onclick="closeHistory()" aria-label="Tutup riwayat">
+                <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+        </div>
+        <div class="hp-body" id="hpBody"></div>
+        <div class="hp-pager" id="hpPager" style="display:none;"></div>
+    </div>
+
     <div id="toast" role="status" aria-live="polite"></div>
 
     <script>
@@ -631,6 +757,7 @@
                     try {
                         localStorage.setItem('tadabur-last-ayah', JSON.stringify(currentAyahData));
                     } catch (e) {}
+                    addToHistory(currentAyahData);
                     return true;
                 }
                 throw new Error("Respons tidak sesuai");
@@ -1101,6 +1228,7 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 if (wordPanel.classList.contains('show')) closeWordPanel();
+                else if (historyPanel.classList.contains('show')) closeHistory();
                 else if (searchPanel.classList.contains('show')) closeSearch();
             }
         });
@@ -1140,6 +1268,165 @@
                 showToast("Gagal menyalin otomatis.");
                 window.open(url, "_blank");
             }
+        }
+
+        // Riwayat ayat yang sudah pernah dimuat (tanpa batas 100, dengan pagination)
+        const HISTORY_KEY = 'tadabur-history';
+        const HISTORY_PAGE_SIZE = 20;
+        let historyPage = 1;
+        const historyPanel = document.getElementById('historyPanel');
+        const hpBody = document.getElementById('hpBody');
+        const hpPager = document.getElementById('hpPager');
+        const hpClearBtn = document.getElementById('hpClearBtn');
+
+        function getHistory() {
+            try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                const list = raw ? JSON.parse(raw) : [];
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveHistory(list) {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+            } catch (e) {}
+        }
+
+        function formatHistoryTime(iso) {
+            try {
+                const d = new Date(iso);
+                const tgl = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                const jam = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                return `${tgl}, ${jam}`;
+            } catch (e) {
+                return '-';
+            }
+        }
+
+        function addToHistory(data) {
+            if (!data || !data.surahNum || !data.ayahNum) return;
+            const list = getHistory();
+            const item = {
+                surahNum: data.surahNum,
+                ayahNum: data.ayahNum,
+                surahName: data.surahName || `Surah ${data.surahNum}`,
+                time: new Date().toISOString()
+            };
+            list.unshift(item);
+            saveHistory(list);
+        }
+
+        function renderHistory() {
+            const list = getHistory();
+            hpBody.textContent = '';
+            hpPager.textContent = '';
+            hpClearBtn.style.visibility = list.length ? 'visible' : 'hidden';
+
+            if (!list.length) {
+                hpPager.style.display = 'none';
+                const p = document.createElement('p');
+                p.className = 'hp-empty';
+                p.textContent = 'Belum ada riwayat ayat yang dibuka.';
+                hpBody.appendChild(p);
+                return;
+            }
+
+            const totalPages = Math.max(1, Math.ceil(list.length / HISTORY_PAGE_SIZE));
+            if (historyPage > totalPages) historyPage = totalPages;
+            if (historyPage < 1) historyPage = 1;
+
+            const start = (historyPage - 1) * HISTORY_PAGE_SIZE;
+            const pageItems = list.slice(start, start + HISTORY_PAGE_SIZE);
+
+            const table = document.createElement('table');
+            table.className = 'hp-table';
+
+            const thead = document.createElement('thead');
+            const htr = document.createElement('tr');
+            ['No', 'Waktu', 'Surat : Ayat'].forEach(label => {
+                const th = document.createElement('th');
+                th.textContent = label;
+                htr.appendChild(th);
+            });
+            thead.appendChild(htr);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            pageItems.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+
+                const tdNo = document.createElement('td');
+                tdNo.className = 'hp-no';
+                tdNo.textContent = start + idx + 1;
+
+                const tdTime = document.createElement('td');
+                tdTime.className = 'hp-time';
+                tdTime.textContent = formatHistoryTime(item.time);
+
+                const tdRef = document.createElement('td');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'hp-link';
+                btn.textContent = `${item.surahName} : ${item.ayahNum}`;
+                btn.onclick = async () => {
+                    const ok = await loadAyah(`${item.surahNum}:${item.ayahNum}`);
+                    if (ok) closeHistory();
+                };
+                tdRef.appendChild(btn);
+
+                tr.appendChild(tdNo);
+                tr.appendChild(tdTime);
+                tr.appendChild(tdRef);
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            hpBody.appendChild(table);
+            hpBody.scrollTop = 0;
+
+            if (totalPages > 1) {
+                hpPager.style.display = 'flex';
+                const prevBtn = document.createElement('button');
+                prevBtn.type = 'button';
+                prevBtn.className = 'hp-page-btn';
+                prevBtn.textContent = 'Sebelumnya';
+                prevBtn.disabled = historyPage <= 1;
+                prevBtn.onclick = () => { historyPage--; renderHistory(); };
+
+                const info = document.createElement('span');
+                info.textContent = `Halaman ${historyPage} / ${totalPages} (${list.length} ayat)`;
+
+                const nextBtn = document.createElement('button');
+                nextBtn.type = 'button';
+                nextBtn.className = 'hp-page-btn';
+                nextBtn.textContent = 'Berikutnya';
+                nextBtn.disabled = historyPage >= totalPages;
+                nextBtn.onclick = () => { historyPage++; renderHistory(); };
+
+                hpPager.appendChild(prevBtn);
+                hpPager.appendChild(info);
+                hpPager.appendChild(nextBtn);
+            } else {
+                hpPager.style.display = 'none';
+            }
+        }
+
+        function openHistory() {
+            historyPage = 1;
+            renderHistory();
+            historyPanel.classList.add('show');
+        }
+
+        function closeHistory() {
+            historyPanel.classList.remove('show');
+        }
+
+        function clearHistory() {
+            saveHistory([]);
+            renderHistory();
+            showToast('Riwayat ayat dihapus.');
         }
 
         // Daftarkan service worker (cache offline untuk tampilan dan font)
