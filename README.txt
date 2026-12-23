@@ -40,3 +40,10 @@ Cara pakai:
 
 Catatan: setelah mengubah index.html, naikkan nomor VERSION di sw.js
 (sekarang tadabur-v6.0.0) agar pembaruan sampai ke HP.
+
+VERSI RUST (6.3)
+  Riwayat, pembacaan surah:ayat, dan pembersihan harakat ada di src/lib.rs.
+  Unggah juga folder pkg/. Build ulang:
+    cargo build --release --target wasm32-unknown-unknown
+    wasm-bindgen --target no-modules --no-typescript --out-dir pkg target/wasm32-unknown-unknown/release/tadabur.wasm
+  (wasm-bindgen-cli versi 0.2.100)

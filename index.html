@@ -843,6 +843,10 @@
 
     <div id="toast" role="status" aria-live="polite"></div>
 
+    <script src="./pkg/tadabur.js"></script>
+    <script>
+        const rsReady = wasm_bindgen({ module_or_path: './pkg/tadabur_bg.wasm' });
+    </script>
     <script>
         let currentAyahData = {};
 
@@ -1145,10 +1149,10 @@
             if (!q) { searchMsg.textContent = SEARCH_HINT; return; }
 
             // Nomor surah:ayat, boleh dipisah ":" "." "-" atau spasi
-            const ref = q.match(/^(\d{1,3})\s*[:.\-\s]\s*(\d{1,3})$/);
+            const ref = wasm_bindgen.parse_ref(q);
             if (ref) {
-                const s = parseInt(ref[1], 10);
-                const a = parseInt(ref[2], 10);
+                const s = ref[0];
+                const a = ref[1];
                 if (s < 1 || s > 114 || a < 1) {
                     searchMsg.textContent = 'Nomor surah 1 sampai 114. Contoh: 2:255';
                     return;
@@ -1299,10 +1303,7 @@
 
         // Bersihkan harakat & simbol waqaf agar pencarian kata di API lebih akurat
         function stripArabicMarks(text) {
-            return (text || '')
-                .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
-                .replace(/ٱ/g, 'ا')
-                .trim();
+            return wasm_bindgen.strip_arabic_marks(text || '');
         }
 
         function askGeminiAboutWord(wordAr, wordId) {
@@ -1441,16 +1442,7 @@
         const hpClearBtn = document.getElementById('hpClearBtn');
 
         function dedupeHistory(list) {
-            const seen = new Set();
-            const result = [];
-            for (const item of list) {
-                if (!item || !item.surahNum || !item.ayahNum) continue;
-                const key = `${item.surahNum}:${item.ayahNum}`;
-                if (seen.has(key)) continue;
-                seen.add(key);
-                result.push(item);
-            }
-            return result;
+            return wasm_bindgen.dedupe_history(list);
         }
 
         function getHistory() {
@@ -1487,16 +1479,13 @@
 
         function addToHistory(data) {
             if (!data || !data.surahNum || !data.ayahNum) return;
-            const list = getHistory().filter(
-                h => !(h.surahNum === data.surahNum && h.ayahNum === data.ayahNum)
-            );
             const item = {
                 surahNum: data.surahNum,
                 ayahNum: data.ayahNum,
                 surahName: data.surahName || `Surah ${data.surahNum}`,
                 time: new Date().toISOString()
             };
-            list.unshift(item);
+            const list = wasm_bindgen.push_history(getHistory(), item);
             saveHistory(list);
         }
 
@@ -1646,7 +1635,7 @@
         })();
 
         // Muat ayat terakhir yang dibuka, atau ayat acak jika baru pertama kali
-        (function loadInitialAyah() {
+        rsReady.then(function loadInitialAyah() {
             let last = null;
             try {
                 last = JSON.parse(localStorage.getItem('tadabur-last-ayah'));
@@ -1658,7 +1647,7 @@
             } else {
                 fetchRandomAyah();
             }
-        })();
+        }).catch(() => showToast('Gagal memuat aplikasi. Muat ulang halaman.'));
     </script>
 </body>
     </html>
